@@ -1,12 +1,12 @@
 scriptTitle = "Language Pack Downloader"
 scriptAuthor = "Swizzy"
-scriptVersion = 3
+scriptVersion = 4
 scriptDescription = "Swizzy's Language Pack Downloader, downloads Language Packs compatible with your version of Aurora"
 scriptPermissions = { "http", "filesystem", "settings" }
 
 require("MenuSystem");
 
-listurl="http://zucattostricot.000webhostapp.com/list.ini"
+listurl="https://xboxunity.github.io/AuroraTranslations/list.ini"
 
 -- Main entry point to script
 function main()
@@ -19,25 +19,27 @@ function main()
 		MakeMainMenu();
 		DoShowMenu(); -- This is basically where all the magic starts
 		FileSystem.DeleteDirectory(absoluteDownloadsPath);
-	else 
-		Script.ShowMessageBox("ERROR", "ERROR: There was an error while downloading/processing the language pack list...", "OK");
+	else
+		Script.ShowMessageBox("ERROR", initError, "OK");
 	end
 	print("-- " .. scriptTitle .. " Ended...");
 end
 
 function init()
-	ret = Http.Get(listurl);	
-	if ret.Success then
+	initError = "ERROR: There was an error while downloading/processing the language pack list...";
+	ret = Http.Get(listurl);
+	if ret and ret.Success then
 		ini = IniFile.LoadString(ret.OutputData);
 		ver = Aurora.GetDashVersion();
 		ver = ver.Major .. "." .. ver.Minor;
 		basePath = ini:ReadValue(ver, "path", "");
 		url = ini:ReadValue(ver, "url", "");
 		if basePath == "" or url == "" then
-			return false; -- It's not valid
+			initError = "There are no Language Packs available for Aurora " .. ver;
+			return false;
 		end
 		ret = Http.Get(url);
-		if ret.Success then
+		if ret and ret.Success then
 			ini = IniFile.LoadString(ret.OutputData);
 			downloadsPath = "Downloads\\";
 			absoluteDownloadsPath = Script.GetBasePath() .. downloadsPath;
@@ -74,6 +76,9 @@ function HandleSelection(selection)
 	local info = "";
 	info = info .. "Language: "..selection.lang.."\n";
 	info = info .. "Translator: "..selection.translator.."\n";
+	if selection.translated ~= nil then
+		info = info .. "Translated: "..selection.translated.."%\n";
+	end
 	info = info .. "\n\n\nDo you want to install this Language Pack?";
 	local ret = Script.ShowMessageBox("", info, "Yes", "No");
 	if ret.Button == 1 then
@@ -98,22 +103,24 @@ function HandleInstall(selection, path)
 	Script.SetStatus("Downloading Language Pack...");
 	Script.SetProgress(0);
 	local http = Http.Get(selection.url, downloadsPath..selection.name);
-	if http.Success then
+	if http and http.Success then
 		Script.SetStatus("Installing Language Pack...");
 		Script.SetProgress(50);
+		FileSystem.CreateDirectory(path); -- MoveFile doesn't create missing folders
 		local result = FileSystem.MoveFile(http.OutputPath, installPath, true);
+		if result ~= true then
+			Script.ShowMessageBox("ERROR", "Installation failed!", "OK");
+			return false;
+		end
 		Settings.SetSystem("LanguagePack", filename);
 		Script.SetStatus("Done! Returning to menu...");
 		Script.SetProgress(100);
 		local ret = Script.ShowMessageBox("Reload Required", "A Reload is required for your changes to take effect\n\nDo you want to reload Aurora now?", "Yes", "No");
 		if ret.Button == 1 then
+			FileSystem.DeleteDirectory(absoluteDownloadsPath); -- The restart ends the script before main can do it
 			Aurora.Restart();
 		end
-		if result == true then
-			return true;
-		else
-			Script.ShowMessageBox("ERROR", "Installation failed!", "OK");
-		end
+		return true;
 	else
 		Script.ShowMessageBox("ERROR", "Download failed\n\nPlease try again later...", "OK");
 	end
