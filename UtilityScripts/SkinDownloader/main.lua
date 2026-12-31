@@ -1,5 +1,5 @@
 scriptTitle = "Skin Downloader"
-scriptAuthor = "Dan Martí"
+scriptAuthor = "Dan Martí & tuxuser"
 scriptVersion = 3;
 scriptDescription =
     "Download skins, backgrounds and coverflows for Aurora\nfb.com/Danotopia\nhttps://tuxuser.github.io/AuroraSkins/"
