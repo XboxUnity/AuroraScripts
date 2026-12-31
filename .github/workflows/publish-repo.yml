@@ -1,0 +1,51 @@
+name: Publish AuroraRepo
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Deploy in order: a newer push waits for the running one instead of racing it.
+concurrency:
+  group: publish-repo-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Required by the ruleset on master. Keep the name, and never filter this workflow by path:
+  # a required check that does not run blocks the pull request forever.
+  validate-repo:
+    name: validate-repo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test the generator
+        run: python3 .github/scripts/test_build_repo.py
+      - name: Build and check the published files
+        run: python3 .github/scripts/build_repo.py --output dist/pages
+      - name: Keep the files for publishing
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/pages
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: validate-repo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
