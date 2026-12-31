@@ -1,6 +1,6 @@
 scriptTitle = "Aurora Repo Browser"
 scriptAuthor = "Phoenix"
-scriptVersion = 2
+scriptVersion = 3
 scriptDescription = "The Phoenix script repository browser: Download and install new Content (Filters, Sorts and Subtitles) and Utility Scripts"
 scriptIcon = "icon.png"
 scriptPermissions = { "http", "filesystem" }
