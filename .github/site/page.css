@@ -1,0 +1,286 @@
+/* The colours are those of the Aurora Translations page. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f6f5, #0f1312);
+  --pane: light-dark(#ffffff, #161b19);
+  --raise: light-dark(#eef2f0, #1e2523);
+  --line: light-dark(#d5ddd9, #2c3532);
+  --control: light-dark(#6f7c78, #6b7973);
+  --ink: light-dark(#17201d, #edf3f0);
+  --mute: light-dark(#52605b, #a3b2ac);
+  --link: light-dark(#00704a, #5fe3b1);
+  --sel: light-dark(#d8f6e8, #17382c);
+  --go: #1effa5;
+  --go-ink: #0c1f17;
+  --focus: light-dark(#0a84c6, #47b5f0);
+  /* Light in both themes, since many icons are black. */
+  --icon: #eef2f0;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scrollbar-gutter: stable;
+}
+body {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+a {
+  color: var(--link);
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+h1 { font-size: 20px; }
+h2 { font-size: 24px; }
+h3 { font-size: 18px; }
+h4 { font-size: 16px; }
+p,
+ul,
+ol {
+  margin: 0;
+}
+code {
+  font: 0.92em 'Cascadia Mono', Consolas, monospace;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+}
+header h1 {
+  flex: 1;
+  white-space: nowrap;
+}
+nav {
+  display: flex;
+  gap: 20px;
+}
+nav a {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+}
+nav a:hover {
+  text-decoration: underline;
+}
+#theme {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--mute);
+}
+section {
+  margin-top: 48px;
+  scroll-margin-top: 16px;
+}
+.intro {
+  margin-top: 40px;
+}
+.intro h2 {
+  font-size: clamp(28px, 5vw, 40px);
+}
+.intro p {
+  max-width: 65ch;
+  margin-top: 16px;
+  font-size: 17px;
+}
+
+select,
+input,
+button,
+.button {
+  min-height: 44px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--pane);
+  color: var(--ink);
+  font: inherit;
+}
+select,
+input {
+  padding: 6px 12px;
+}
+input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+button,
+.button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 16px;
+  border-color: var(--line);
+  background: var(--raise);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover,
+.button:hover {
+  border-color: var(--control);
+}
+.go {
+  border-color: var(--go);
+  background: var(--go);
+  color: var(--go-ink);
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.way {
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--pane);
+}
+.way p,
+.way ol,
+.way ul {
+  margin-top: 10px;
+}
+.way ol,
+.way ul,
+#make ul {
+  padding-left: 22px;
+}
+li + li {
+  margin-top: 6px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+#search {
+  flex: 1 1 280px;
+}
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kinds span {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.kinds [aria-pressed='true'] {
+  border-color: var(--control);
+  background: var(--sel);
+}
+#nothing:not(:empty) {
+  margin-top: 24px;
+}
+.kind {
+  margin-top: 32px;
+}
+.kind > p {
+  max-width: 75ch;
+  margin-top: 4px;
+  color: var(--mute);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--pane);
+}
+.card-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.icon {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--icon);
+}
+.icon img {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+/* The console plays these icons, which hold several pictures side by side. One of them is shown. */
+.icon img.frames {
+  object-fit: none;
+  object-position: 0 0;
+}
+.by {
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.about {
+  flex: 1;
+}
+.actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+#make p {
+  max-width: 75ch;
+  margin: 12px 0;
+}
+footer {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+}
+@media (max-width: 520px) {
+  body {
+    padding: 14px 16px 32px;
+  }
+}

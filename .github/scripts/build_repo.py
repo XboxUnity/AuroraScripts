@@ -1,4 +1,6 @@
-"""Build the files that AuroraRepo downloads: script lists, scripts, archives and the update feed.
+"""Build the files that AuroraRepo downloads, and the page about them.
+
+The files are the script lists, scripts, archives and the update feed.
 
 Usage: python .github/scripts/build_repo.py --output dist/pages [--base-url URL]
 
@@ -18,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from build_error import BuildError
+from build_page import build_page
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BROWSER_DIR = "AuroraRepo"
@@ -26,7 +29,7 @@ UTILITY_DIR = "UtilityScripts"
 CONTENT_DIRS = ("Filters", "Subtitles", "Sorts")
 MAIN_SCRIPT = "main.lua"
 UPDATE_NAME = "Update"
-STEP_COUNT = 5
+STEP_COUNT = 6
 
 REQUIRED_CONTENT_KEYS = ("scriptTitle", "scriptAuthor")
 REQUIRED_UTILITY_KEYS = ("scriptTitle", "scriptAuthor", "scriptVersion")
@@ -305,7 +308,10 @@ def build(root, output, base_url):
     write_list(output / f"{UPDATE_NAME}.ini", [(BROWSER_DIR, browser | {"zipurl": base_url + archive.name})])
     report(f"  version {browser['scriptVersion']}")
 
-    report(f"Step 5/{STEP_COUNT}: checking the result")
+    report(f"Step 5/{STEP_COUNT}: writing the page")
+    report(f"  {build_page(root, output, utilities, content)} scripts on it")
+
+    report(f"Step 6/{STEP_COUNT}: checking the result")
     for folder, names, archive in archives:
         check_archive(seven_zip, folder, names, archive)
     report(f"  {len(archives)} archives match their sources")

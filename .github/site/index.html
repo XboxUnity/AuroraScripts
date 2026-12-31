@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aurora Scripts</title>
+    <meta name="description" content="Filters, sorts, subtitles and utility scripts for Aurora on the Xbox 360.">
+    <script>
+      // Runs before the page is drawn, so a remembered theme never flashes the other one.
+      try {
+        const stored = localStorage.getItem('theme');
+        if (stored === 'light' || stored === 'dark') {
+          document.documentElement.dataset.theme = stored;
+        }
+      } catch (error) {
+        // SecurityError: the browser blocks storage, so there is no remembered theme.
+        if (!(error instanceof DOMException && error.name === 'SecurityError')) {
+          console.error('The remembered theme could not be read.', error);
+        }
+      }
+    </script>
+    <link rel="icon" href="icons/AuroraRepo.png">
+    <link rel="stylesheet" href="page.css">
+    <script src="page.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Aurora Scripts</h1>
+      <nav aria-label="Links">
+        <a href="#make">Make your own</a>
+        <a href="$repository">GitHub</a>
+      </nav>
+      <label id="theme" hidden>Theme
+        <select>
+          <option value="system">As the system</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </header>
+    <main>
+      <section class="intro">
+        <h2>Add more to Aurora on your Xbox 360</h2>
+        <p>Aurora is a dashboard for modified Xbox 360 consoles. The scripts here are small add-ons for it, made by
+          people who use it: tools to run on the console, and new ways to filter, sort and describe your games.</p>
+        <p><a class="button go" href="#scripts">See all $total scripts</a></p>
+      </section>
+
+      <section aria-labelledby="install-heading">
+        <h2 id="install-heading">Get them on your console</h2>
+        <div class="ways">
+          <div class="way">
+            <h3>From Aurora itself</h3>
+            <p>Aurora 0.6b and newer come with the Aurora Repo Browser, which downloads and installs scripts for you. Your
+              console needs an internet connection.</p>
+            <ol>
+              <li>Open <b>System</b> in Aurora and choose <b>Scripts</b>.</li>
+              <li>Launch <b>Aurora Repo Browser</b>. If it offers an update of itself, install that first.</li>
+              <li>Choose a kind of script and then the one you want. Let Aurora reload when it asks.</li>
+            </ol>
+          </div>
+          <div class="way">
+            <h3>With your computer</h3>
+            <p>Download a script below and copy it to the folder Aurora is in on your console, for example over FTP.</p>
+            <ul>
+              <li><b>Utility scripts:</b> unpack the .7z file into a folder of its own,
+                <code>User\Scripts\Utility\<i>name of the file</i></code></li>
+              <li><b>Filters, sorts and subtitles:</b> copy the .lua file to <code>Filters</code>, <code>Sorts</code> or
+                <code>Subtitles</code> in <code>User\Scripts\Content</code>, then restart Aurora.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="scripts" aria-labelledby="scripts-heading">
+        <h2 id="scripts-heading">What is available</h2>
+        <div class="tools" id="tools" hidden>
+          <input type="search" id="search" placeholder="Search name, author or description"
+            aria-label="Search scripts" autocomplete="off">
+          <div class="kinds" role="group" aria-label="Kind of script">
+            <button type="button" data-kind="" aria-pressed="true">All <span data-count>$total</span></button>
+$buttons
+          </div>
+        </div>
+        <p id="nothing" role="status"></p>
+$sections
+      </section>
+
+      <section id="make" aria-labelledby="make-heading">
+        <h2 id="make-heading">Make your own</h2>
+        <p>Scripts are written in Lua, and anyone can add one with a pull request on GitHub. When it is accepted, it appears
+          on this page and in the Aurora Repo Browser by itself.</p>
+        <ul>
+          <li><a href="$repository#publishing">What a new script needs</a></li>
+          <li><a href="$repository#table-of-contents">All functions a script can use</a></li>
+          <li><a href="$repository/issues">Report a problem with a script</a></li>
+        </ul>
+      </section>
+    </main>
+    <footer>
+      <p>Aurora in your language: <a href="https://xboxunity.github.io/AuroraTranslations/">Aurora Translations</a> has
+        language packs, and you can translate it there too.</p>
+    </footer>
+  </body>
+</html>

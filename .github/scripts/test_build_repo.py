@@ -18,6 +18,7 @@ class BuildRepoTests(unittest.TestCase):
         self.root = Path(temporary.name, "repo")
         self.output = Path(temporary.name, "output")
         self.add("AuroraRepo/Main.lua", HEADER)
+        self.add("AuroraRepo/icon.png", "icon")
         self.add(
             "AuroraRepo/Repos.ini",
             f"[Global]\nupdateurl={BASE_URL}/Update.ini\n[Filters]\niniurl={BASE_URL}/Filters.ini\n",
@@ -105,6 +106,37 @@ class BuildRepoTests(unittest.TestCase):
         self.add("AuroraRepo/Repos.ini", f"[Global]\nupdateurl={BASE_URL}/Update.ini\n[X]\niniurl={BASE_URL}/X.ini\n")
         with self.assertRaisesRegex(BuildError, "nothing was built for .*X.ini"):
             self.build()
+
+
+    def read_page(self):
+        self.build()
+        return (self.output / "index.html").read_text(encoding="utf-8")
+
+    def test_page_lists_scripts_with_their_details(self):
+        self.add("Filters/Demo.ini", "scriptTitle=A <b> title\nscriptAuthor=Someone\nscriptDescription=One\\nTwo\n")
+        page = self.read_page()
+        self.assertIn("<h4>A &lt;b&gt; title</h4>", page)
+        self.assertIn("One<br>Two", page)
+        self.assertIn('href="Filters/Demo.lua"', page)
+        self.assertIn('href="Demo.7z"', page)
+        self.assertIn("See all 2 scripts", page)
+
+    def test_page_shows_the_icon_of_a_script(self):
+        size = (64).to_bytes(4, "big")
+        icon = self.root / "UtilityScripts/Demo/icon.png"
+        icon.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0\0\0\x0dIHDR" + size + size)
+        self.assertIn('src="icons/Demo.png"', self.read_page())
+        self.assertEqual((self.output / "icons/Demo.png").read_bytes(), icon.read_bytes())
+
+    def test_reports_icon_that_is_no_picture(self):
+        self.add("UtilityScripts/Demo/icon.png", "text")
+        with self.assertRaisesRegex(BuildError, "Demo/icon.png: this is not a PNG picture"):
+            self.build()
+
+    def test_page_leaves_out_a_script_that_is_still_published(self):
+        self.add("UtilityScripts/SkinDownloader/Main.lua", HEADER)
+        self.assertNotIn("SkinDownloader", self.read_page())
+        self.assertTrue((self.output / "SkinDownloader.7z").is_file())
 
 
 if __name__ == "__main__":
