@@ -4,6 +4,7 @@ Aurora's Lua scripting API can be used to extend the functionality of Aurora thr
 
 ## Table of Contents
 
+- [Publishing](#publishing)
 - [Global Functions](#global-functions)
 - [Script Functions](#script-functions)
 - [Library Methods](#library-methods)
@@ -36,6 +37,24 @@ Aurora's Lua scripting API can be used to extend the functionality of Aurora thr
       - [XuiCheckbox](#xuicheckbox--xuicontrol--xuielement--xuiobject)
       - [XuiScene](#xuiscene--xuicontrol--xuielement--xuiobject)
         - [XuiTabScene](#xuitabscene--xuiscene--xuicontrol--xuielement--xuiobject)
+
+## Publishing
+
+Every push to `master` builds the files AuroraRepo downloads and publishes them to <https://xboxunity.github.io/AuroraScripts/>. The script lists are generated, so there is nothing to register by hand. Pull requests must pass the `validate-repo` check, which runs the same build without publishing.
+
+What a new script needs:
+
+- **Utility script:** its own folder in `UtilityScripts/` with a `Main.lua` that sets `scriptTitle`, `scriptAuthor` and `scriptVersion` (and preferably `scriptDescription`) to plain values. Raise `scriptVersion` when you change the script.
+- **Filter, subtitle or sort:** a `.lua` file directly in `Filters/`, `Subtitles/` or `Sorts/`, and a `.ini` file with the same name that sets `scriptTitle` and `scriptAuthor` (and preferably `scriptDescription`).
+
+To run the check locally (needs Python 3.9 or newer, Git and 7-Zip), where the output folder must be new or empty:
+
+```shell
+python .github/scripts/test_build_repo.py
+python .github/scripts/build_repo.py --output dist/pages
+```
+
+Raising `scriptVersion` in `AuroraRepo/Main.lua` offers the new version to everyone who has AuroraRepo installed.
 
 ## Global Functions
 
