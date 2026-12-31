@@ -1,8 +1,8 @@
 scriptTitle = "Skin Downloader"
 scriptAuthor = "Dan Martí & tuxuser"
-scriptVersion = 3;
+scriptVersion = 4;
 scriptDescription =
-    "Download skins, backgrounds and coverflows for Aurora\nfb.com/Danotopia\nhttps://tuxuser.github.io/AuroraSkins/"
+    "Download skins, backgrounds and coverflows for Aurora\nfb.com/Danotopia\nhttps://danversedev.github.io/AuroraSkins/"
 scriptIcon = "icon.png"
 scriptPermissions = {"http", "filesystem", "settings"}
 require("AuroraUI")
@@ -10,8 +10,9 @@ require("MenuSystem")
 
 json = require("json")
 gizmo = require("Gizmo")
+skinVersion = require("SkinVersion")
 
-local base_url = "https://tuxuser.github.io/AuroraSkins/"
+local base_url = "https://danversedev.github.io/AuroraSkins/"
 local b;
 
 paths = {
@@ -32,22 +33,16 @@ function main()
         return
     end
     print("-- " .. scriptTitle .. " Started...")
-    local c = CheckUpdate()
-    if c then
-        goto d
-    end
     Script.CreateDirectory("Screenshots")
-    if MakeMainMenu() then
+    if getcontent() and MakeMainMenu() then
         DoShowMenu()
     end
-    ::d::
-    Script.RefreshListOnExit(c)
     print("-- " .. scriptTitle .. " Ended...")
 end
 function getcontent()
     Script.SetStatus("Downloading the content list...")
     Script.SetProgress(10)
-    b = httpJson("list.php")
+    b = httpJson("list.json")
     if b == false then
         print("Error downloading list, exiting...")
         Script.ShowMessageBox("ERROR", "An error occurred while downloading the content list\n\nPlease try again later",
@@ -72,7 +67,6 @@ function DoShowMenu(e)
     local g = false;
     local h = {}
     if e == nil then
-        getcontent()
         f, e, g, h = Menu.ShowMainMenu()
     else
         f, e, g, h = Menu.ShowMenu(e)
@@ -80,7 +74,7 @@ function DoShowMenu(e)
     if not g then
         if f == "about" then
             Script.ShowMessageBox(scriptTitle .. " v" .. scriptVersion,
-                "This script was made by Dan Martí, hosted by FeArCxDxGx and supported by the entire Aurora's community for uploading the content.\nThe script is nothing without you guys.\nThank you so much!\n\nFor more information visit " .. base_url,
+                "This script was made by Dan Martí, hosted by DanVerseDev and supported by the entire Aurora's community for uploading the content.\nThe script is nothing without you guys.\nThank you so much!\n\nFor more information visit " .. base_url,
                 "OK")
             DoShowMenu(e)
             return
@@ -123,10 +117,10 @@ function DoShowMenu(e)
 end
 function httpJson(p)
     local q = Http.Get(base_url .. p)
-    if q.Success then
+    if q ~= nil and q.Success then
         return json:decode(q.OutputData)
     else
-        print(q)
+        print("Error downloading " .. base_url .. p)
         return false
     end
 end
@@ -146,12 +140,12 @@ function HandleSelection(v, w, e)
     if Script.FileExists(B) == false then
         Script.SetProgress(25)
         Script.SetStatus("Downloading screenshot...")
-        local C = Http.Get(base_url .. "/" .. w .. "/" .. x .. ".jpg", B)
-        if C.Success == true then
+        local C = Http.Get(base_url .. w .. "/" .. x .. ".jpg", B)
+        if C ~= nil and C.Success == true then
             print("image '" .. B .. "' download successfully")
         else
             FileSystem.DeleteFile(Script.GetBasePath() .. "Screenshots\\" .. x .. "_" .. n .. ".jpg")
-            Script.ShowNotification("Screenshot download failed!")
+            Script.ShowNotification("There is no picture of this one")
             print("image '" .. B .. "' download failed")
         end
     end
@@ -186,6 +180,9 @@ function HandleSelection(v, w, e)
             Script.SetStatus(z .. " exists! Checking hash...")
             local G = Aurora.Md5HashFile(i .. z)
             if G == y then
+                if w == "skins" and not worksHere(i .. z, "This skin is already in the skins folder") then
+                    goto H
+                end
                 if w == "skins" or w == "backgrounds" then
                     local f = Script.ShowMessageBox("", "The file is already in the " .. w ..
                         " folder, do you want to apply it?", "Yes", "No")
@@ -235,6 +232,7 @@ function HandleSelection(v, w, e)
             end
             Script.SetStatus("Downloaded! Copying...")
             Script.SetProgress(90)
+            FileSystem.CreateDirectory(i) -- MoveFile doesn't create missing folders
             local L = FileSystem.MoveFile(K.OutputPath, i .. z, true)
             if L == false then
                 print(z .. " copy failed")
@@ -242,6 +240,9 @@ function HandleSelection(v, w, e)
                     "OK")
             else
                 print(z .. " copy successfully")
+                if w == "skins" and not worksHere(i .. z, "The skin was successfully downloaded") then
+                    goto H
+                end
                 if w == "skins" or w == "backgrounds" then
                     local f = Script.ShowMessageBox("", "The " .. F ..
                         " was successfully downloaded!\nDo you want to apply it?", "Yes", "No")
@@ -269,6 +270,17 @@ function HandleSelection(v, w, e)
     Script.SetStatus("Loading menu...")
     DoShowMenu(e)
 end
+-- Aurora doesn't load a skin made for another version of Aurora, so say so instead of offering to apply it
+function worksHere(path, message)
+    local madeFor = skinVersion.read(path)
+    local current = skinVersion.current()
+    if madeFor == nil or madeFor == current then
+        return true
+    end
+    Script.ShowMessageBox(scriptTitle, message .. ", but it was made for Aurora " .. madeFor ..
+        " and you have Aurora " .. current .. ".\n\nAurora can't load it, so it can't be applied.", "OK")
+    return false
+end
 function askrestart(M)
     local f = Script.ShowMessageBox(scriptTitle, M .. ", you want to restart Aurora?", "Yes", "No")
     if f.Button == 1 then
@@ -286,80 +298,4 @@ function settingapply(N, O, P)
     print(O .. " apply succesful")
     askrestart("Done!\n" .. O .. " has been applied")
     return true
-end
-function HandleZipInstall(v, i, R)
-    local S = i;
-    Script.SetStatus("Downloading Script...")
-    Script.SetProgress(0)
-    local T = "tmp.7z"
-    local q = Http.Get(v.zipurl, T)
-    if q.Success then
-        Script.SetStatus("Extracting Script...")
-        Script.SetProgress(25)
-        local U = ZipFile.OpenFile(T)
-        if U == nil then
-            Script.ShowMessageBox("ERROR", "Extraction failed!", "OK")
-            return false
-        end
-        local L = U.Extract(U, "tmp\\")
-        FileSystem.DeleteFile(q.OutputPath)
-        if L == false then
-            Script.ShowMessageBox("ERROR", "Extraction failed!", "OK")
-        else
-            Script.SetStatus("Installing Script...")
-            Script.SetProgress(75)
-            L = FileSystem.MoveDirectory(S .. "tmp\\", S, true)
-            Script.SetStatus("Done! Returning to menu...")
-            Script.SetProgress(100)
-            if L == true then
-                return true
-            else
-                Script.ShowMessageBox("ERROR", "Installation failed!", "OK")
-            end
-        end
-    else
-        Script.ShowMessageBox("ERROR", "Download failed\n\nPlease try again later...", "OK")
-    end
-    return false
-end
-function CheckUpdate()
-    local p = base_url .. "Update.ini"
-    Script.SetStatus("Downloading Update information...")
-    Script.SetProgress(0)
-    local q = Http.Get(p)
-    if q == nil then
-        Script.ShowNotification("Error connecting to the server...")
-        return false
-    end
-    if q.Success then
-        Script.SetStatus("Parsing Update information...")
-        Script.SetProgress(50)
-        local V = IniFile.LoadString(q.OutputData)
-        local W = V:GetSection("SkinDownloader")
-        if tonumber(W.scriptVersion) > tonumber(scriptVersion) then
-            local f;
-            if W.required == "1" then
-                f = Script.ShowMessageBox("Skin Downloader update available",
-                    "An update of Skin Downloader is required (v" .. W.scriptVersion ..
-                        ").\nDo you want to download it?", "Yes", "No")
-                if f.Button == 2 then
-                    refreshRequired = true;
-                    return refreshRequired
-                end
-            else
-                f = Script.ShowMessageBox("Skin Downloader update available",
-                    "A new version of Skin Downloader is available (v" .. W.scriptVersion ..
-                        "), do you want to download it?", "Yes", "No")
-            end
-            if f.Button == 1 then
-                refreshRequired = HandleZipInstall(W, Script.GetBasePath(), "")
-                return refreshRequired
-            end
-        end
-        Script.SetStatus("Update check finished...")
-        Script.SetProgress(100)
-    else
-        Script.ShowNotification("Error downloading update information...")
-    end
-    return false
 end
