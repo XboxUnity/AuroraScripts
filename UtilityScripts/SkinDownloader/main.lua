@@ -19,6 +19,7 @@ local BYTES_PER_MB = 1024 * 1024
 local LARGE_FILE = 10 * BYTES_PER_MB
 local INSTALLED_MARK = "√ "
 local HTTP_CONTINUE = 0
+local UNFINISHED_NOTE = "unfinished_download.txt"
 
 paths = {
     ['backgrounds'] = "Game:\\User\\Backgrounds\\",
@@ -139,20 +140,27 @@ local function sizetext(size)
     end
     return string.format("%.1f MB", size / BYTES_PER_MB)
 end
--- Http.GetEx reports the progress, but in Aurora 0.7b.2 and older it can crash Aurora after the download.
--- Http.GetJson was added to Aurora after that was fixed, so GetEx is only used when GetJson exists.
+-- Http.GetEx reports the progress, but in Aurora 0.7b.2 and older it crashes some consoles right after the download.
+-- So a note is left in the script's folder until it returns. When the note is still there the next time, this is one
+-- of those consoles, and Http.Get is used from then on. Http.GetJson was added to Aurora after that was fixed.
 local function download(url, path, name, size)
     Script.SetProgress(0)
     Script.SetStatus("Downloading " .. name .. " (" .. sizetext(size) .. ")")
-    if Http.GetJson == nil then
+    local cancrash = Http.GetJson == nil
+    local note = Script.GetBasePath() .. UNFINISHED_NOTE
+    if cancrash and FileSystem.FileExists(note) then
         if size >= LARGE_FILE then
             Script.ShowNotification("This is a large file, please wait. The bar stays at 0%")
         end
         return Http.Get(url, path)
     end
+    if cancrash then
+        FileSystem.WriteFile(note, "Aurora stopped during a download, so the Skin Downloader no longer shows the progress.\r\n" ..
+            "Delete this file to let it try again.\r\n")
+    end
     local shown = 0
     local stopping = false
-    return Http.GetEx(url, function(total, received)
+    local result = Http.GetEx(url, function(total, received)
         -- Aurora never ends a download that is canceled from here, so let it finish. The caller stops after it
         if Script.IsCanceled() and not stopping then
             stopping = true
@@ -168,6 +176,10 @@ local function download(url, path, name, size)
         end
         return HTTP_CONTINUE
     end, path)
+    if cancrash then
+        FileSystem.DeleteFile(note)
+    end
+    return result
 end
 -- The list is only made once, so add the mark to the item that has just been installed
 local function markinstalled(menu, data)
