@@ -19,7 +19,6 @@ local BYTES_PER_MB = 1024 * 1024
 local LARGE_FILE = 10 * BYTES_PER_MB
 local INSTALLED_MARK = "√ "
 local HTTP_CONTINUE = 0
-local HTTP_CANCEL = 1
 
 paths = {
     ['backgrounds'] = "Game:\\User\\Backgrounds\\",
@@ -152,9 +151,12 @@ local function download(url, path, name, size)
         return Http.Get(url, path)
     end
     local shown = 0
+    local stopping = false
     return Http.GetEx(url, function(total, received)
-        if Script.IsCanceled() then
-            return HTTP_CANCEL
+        -- Aurora never ends a download that is canceled from here, so let it finish. The caller stops after it
+        if Script.IsCanceled() and not stopping then
+            stopping = true
+            Script.SetStatus("Stopping after this download...")
         end
         if total == 0 then
             total = size
