@@ -14,6 +14,12 @@ skinVersion = require("SkinVersion")
 
 local base_url = "https://danversedev.github.io/AuroraSkins/"
 local b;
+local BYTES_PER_KB = 1024
+local BYTES_PER_MB = 1024 * 1024
+local LARGE_FILE = 10 * BYTES_PER_MB
+local INSTALLED_MARK = "√ "
+local HTTP_CONTINUE = 0
+local HTTP_CANCEL = 1
 
 paths = {
     ['backgrounds'] = "Game:\\User\\Backgrounds\\",
@@ -93,7 +99,7 @@ function DoShowMenu(e)
                         local n = k.version;
                         local o = ""
                         if FileSystem.FileExists(i .. k.archivo) then
-                            o = "√ "
+                            o = INSTALLED_MARK
                         else
                             o = ""
                         end
@@ -127,6 +133,47 @@ end
 local function r(s, t)
     local u = 10 ^ (t or 0)
     return math.floor(s * u + 0.5) / u
+end
+local function sizetext(size)
+    if size < BYTES_PER_MB then
+        return string.format("%.0f KB", size / BYTES_PER_KB)
+    end
+    return string.format("%.1f MB", size / BYTES_PER_MB)
+end
+-- Http.GetEx reports the progress, but in Aurora 0.7b.2 and older it can crash Aurora after the download.
+-- Http.GetJson was added to Aurora after that was fixed, so GetEx is only used when GetJson exists.
+local function download(url, path, name, size)
+    Script.SetProgress(0)
+    Script.SetStatus("Downloading " .. name .. " (" .. sizetext(size) .. ")")
+    if Http.GetJson == nil then
+        if size >= LARGE_FILE then
+            Script.ShowNotification("This is a large file, please wait. The bar stays at 0%")
+        end
+        return Http.Get(url, path)
+    end
+    local shown = 0
+    return Http.GetEx(url, function(total, received)
+        if Script.IsCanceled() then
+            return HTTP_CANCEL
+        end
+        if total == 0 then
+            total = size
+        end
+        local percent = math.min(math.floor(received * 100 / total), 100)
+        if percent > shown then
+            shown = percent
+            Script.SetProgress(percent)
+        end
+        return HTTP_CONTINUE
+    end, path)
+end
+-- The list is only made once, so add the mark to the item that has just been installed
+local function markinstalled(menu, data)
+    for _, item in ipairs(menu) do
+        if type(item) == "table" and item.Data == data and item.Name:sub(1, #INSTALLED_MARK) ~= INSTALLED_MARK then
+            item.Name = INSTALLED_MARK .. item.Name
+        end
+    end
 end
 function HandleSelection(v, w, e)
     local x = v.id;
@@ -173,18 +220,16 @@ function HandleSelection(v, w, e)
         local i;
         i = paths[w]
         local F = w:sub(1, -2)
-        Script.SetProgress(0)
-        Script.SetStatus("Downloading " .. F .. " " .. m .. "...")
         if FileSystem.FileExists(i .. z) then
             Script.SetProgress(25)
-            Script.SetStatus(z .. " exists! Checking hash...")
+            Script.SetStatus("Checking the file you have...")
             local G = Aurora.Md5HashFile(i .. z)
             if G == y then
                 if w == "skins" and not worksHere(i .. z, "This skin is already in the skins folder") then
                     goto H
                 end
                 if w == "skins" or w == "backgrounds" then
-                    local f = Script.ShowMessageBox("", "The file is already in the " .. w ..
+                    local f = Script.ShowMessageBox(scriptTitle, "The file is already in the " .. w ..
                         " folder, do you want to apply it?", "Yes", "No")
                     if f.Button == 1 then
                         if w == "backgrounds" then
@@ -197,14 +242,14 @@ function HandleSelection(v, w, e)
                         goto H
                     end
                 else
-                    local f = Script.ShowMessageBox("", "The file is already in the " .. w ..
+                    local f = Script.ShowMessageBox(scriptTitle, "The file is already in the " .. w ..
                         " folder, do you want to download it again?", "Yes", "No")
                     if f.Button ~= 1 then
                         goto H
                     end
                 end
             else
-                local f = Script.ShowMessageBox("", "The " .. F .. " is already in the " .. w ..
+                local f = Script.ShowMessageBox(scriptTitle, "The " .. F .. " is already in the " .. w ..
                     " folder but it is another version, do you want to download it anyway?", "Yes", "No")
                 if f.Button ~= 1 then
                     goto H
@@ -214,37 +259,44 @@ function HandleSelection(v, w, e)
         ::I::
         Script.CreateDirectory("Downloads")
         local J = "Downloads\\" .. z;
-        local K = Http.Get(base_url .. w .. "/" .. x .. extension[w], J)
+        local K = download(base_url .. w .. "/" .. x .. extension[w], J, m, tonumber(A))
+        if Script.IsCanceled() then
+            print("Canceled by the user")
+            deletedownloads()
+            return
+        end
         if K == nil then
             print("Error Downloading: H: " .. base_url .. "; Type: " .. F .. "; ID: " .. x)
             Script.ShowMessageBox("Error", "There was an error trying to download the " .. F, "OK")
             goto H
         end
         if K.Success == true then
+            Script.SetProgress(100)
+            Script.SetStatus("Checking the download...")
             local G = Aurora.Md5HashFile(K.OutputPath)
             if G ~= y then
                 Script.SetStatus("Download failed!")
                 Script.SetProgress(0)
                 print("MD5 failed: got(" .. G .. ") expected(" .. y .. ")")
-                Script.ShowMessageBox("", "The " .. F ..
+                Script.ShowMessageBox(scriptTitle, "The " .. F ..
                     " cannot be downloaded (unmatching MD5 hash)\n see the FAQ on the website", "OK")
                 goto H
             end
-            Script.SetStatus("Downloaded! Copying...")
-            Script.SetProgress(90)
+            Script.SetStatus("Copying...")
             FileSystem.CreateDirectory(i) -- MoveFile doesn't create missing folders
             local L = FileSystem.MoveFile(K.OutputPath, i .. z, true)
             if L == false then
                 print(z .. " copy failed")
-                Script.ShowMessageBox("", "The " .. F .. " cannot be moved, move it manually to the " .. w .. " folder",
+                Script.ShowMessageBox(scriptTitle, "The " .. F .. " cannot be moved, move it manually to the " .. w .. " folder",
                     "OK")
             else
                 print(z .. " copy successfully")
+                markinstalled(e, v)
                 if w == "skins" and not worksHere(i .. z, "The skin was successfully downloaded") then
                     goto H
                 end
                 if w == "skins" or w == "backgrounds" then
-                    local f = Script.ShowMessageBox("", "The " .. F ..
+                    local f = Script.ShowMessageBox(scriptTitle, "The " .. F ..
                         " was successfully downloaded!\nDo you want to apply it?", "Yes", "No")
                     if f.Button == 1 then
                         if w == "backgrounds" then
@@ -262,7 +314,7 @@ function HandleSelection(v, w, e)
             end
         else
             print(J .. " download failed")
-            Script.ShowMessageBox("", "There was an error downloading the " .. F .. ", try again later", "OK")
+            Script.ShowMessageBox(scriptTitle, "There was an error downloading the " .. F .. ", try again later", "OK")
         end
     end
     ::H::
@@ -285,7 +337,7 @@ function deletedownloads()
     FileSystem.DeleteDirectory(Script.GetBasePath() .. "Downloads")
 end
 function askrestart(M)
-    local f = Script.ShowMessageBox(scriptTitle, M .. ", you want to restart Aurora?", "Yes", "No")
+    local f = Script.ShowMessageBox(scriptTitle, M .. "\n\nDo you want to restart Aurora?", "Yes", "No")
     if f.Button == 1 then
         print("Restarting Aurora")
         deletedownloads() -- The restart ends the script before HandleSelection can do it
