@@ -26,9 +26,6 @@ KINDS = (
     ("Sorts", "Sorts", "Change the order of your games, under View &gt; Filters &amp; Sort."),
     ("Subtitles", "Subtitles", "Change what Aurora shows about a game together with its title."),
 )
-# Published for those who have them, but not shown on the page.
-# SkinDownloader: the site it gets its skins from is gone.
-NOT_SHOWN = {(UTILITY_DIR, "SkinDownloader")}
 
 ICON_NAME = "icon.png"
 ICON_SIZE = 64
@@ -105,13 +102,13 @@ def utility_cards(root, output, utilities):
     for name, details, members in utilities:
         icon = icon_markup(root, output, name, members)
         source = f"tree/{BRANCH}/" + quote(PurePosixPath(UTILITY_DIR, name).as_posix())
-        yield name, details, card(name, details, f"{name}.7z", source, icon)
+        yield details, card(name, details, f"{name}.7z", source, icon)
 
 
 def content_cards(entries):
     for path, details in entries:
         address = path.as_posix()
-        yield path.stem, details, card(path.stem, details, address, f"blob/{BRANCH}/{quote(address)}", "")
+        yield details, card(path.stem, details, address, f"blob/{BRANCH}/{quote(address)}", "")
 
 
 def build_page(root, output, utilities, content):
@@ -124,7 +121,7 @@ def build_page(root, output, utilities, content):
             made = utility_cards(root, output, utilities)
         else:
             made = content_cards(content[kind])
-        shown = [(details, markup) for name, details, markup in made if (kind, name) not in NOT_SHOWN]
+        shown = list(made)
         if not shown:
             continue
         shown.sort(key=lambda entry: LEADING_MARK.sub("", entry[0]["scriptTitle"]).lower())

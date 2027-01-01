@@ -133,11 +133,6 @@ class BuildRepoTests(unittest.TestCase):
         with self.assertRaisesRegex(BuildError, "Demo/icon.png: this is not a PNG picture"):
             self.build()
 
-    def test_page_leaves_out_a_script_that_is_still_published(self):
-        self.add("UtilityScripts/SkinDownloader/Main.lua", HEADER)
-        self.assertNotIn("SkinDownloader", self.read_page())
-        self.assertTrue((self.output / "SkinDownloader.7z").is_file())
-
 
 if __name__ == "__main__":
     unittest.main()

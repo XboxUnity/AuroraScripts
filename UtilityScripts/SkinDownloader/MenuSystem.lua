@@ -9,7 +9,12 @@ local SortAlphaBetically = true;
 _ShowMenu = function(menuItem)
 	local menu = {}
 	if SortAlphaBetically then
-		table.sort(menuItem, function(a, b) return type(a) == "table" and type(b) == "table" and a.Name < b.Name; end);
+		table.sort(menuItem, function(a, b)
+			if type(a) ~= type(b) then
+				return type(a) == "string"; -- The "Go Back" text always comes first
+			end
+			return type(a) == "table" and a.Name < b.Name;
+		end);
 	end	
 	for k, v in ipairs(menuItem) do
 		if type(v) == "table" then
