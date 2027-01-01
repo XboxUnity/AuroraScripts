@@ -62,8 +62,8 @@ function tellaboutcrash()
         return
     end
     local answer = Script.ShowMessageBox(scriptTitle,
-        "Aurora stopped during your last download. On some consoles, this version of Aurora crashes when a script shows the progress of a download.\n\nYou can still download everything, but the progress bar will stay at 0%.",
-        "OK", "Try the bar again")
+        "Aurora stopped during your last download. On some consoles, this version of Aurora crashes when a script shows the progress of a download.\n\nYou can still download everything, but the progress bar will stay at 0%. Choose \"Try again\" if you want to try the bar once more.",
+        "OK", "Try again")
     if answer.Button == BUTTON_TRY_AGAIN then
         FileSystem.DeleteFile(note)
     else
@@ -396,6 +396,10 @@ function settingapply(N, O, P)
         return false
     end
     print(O .. " apply succesful")
-    askrestart("Done!\n" .. O .. " has been applied")
+    local message = "Done!\n" .. O .. " has been applied"
+    if N == "BackgroundFile" then
+        message = message .. "\n\nIf you don't see it after a restart, turn off the animation: View > Theme > Animation"
+    end
+    askrestart(message)
     return true
 end
