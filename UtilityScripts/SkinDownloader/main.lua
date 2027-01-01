@@ -20,6 +20,9 @@ local LARGE_FILE = 10 * BYTES_PER_MB
 local INSTALLED_MARK = "√ "
 local HTTP_CONTINUE = 0
 local UNFINISHED_NOTE = "unfinished_download.txt"
+local NOTE_NEW = "A download is running, or Aurora stopped during one."
+local NOTE_TOLD = "The progress bar is off, because Aurora stopped during a download. Delete this file to turn it on again."
+local BUTTON_TRY_AGAIN = 2
 
 paths = {
     ['backgrounds'] = "Game:\\User\\Backgrounds\\",
@@ -40,10 +43,32 @@ function main()
     end
     print("-- " .. scriptTitle .. " Started...")
     Script.CreateDirectory("Screenshots")
+    tellaboutcrash()
     if getcontent() and MakeMainMenu() then
         DoShowMenu()
     end
     print("-- " .. scriptTitle .. " Ended...")
+end
+local function cancrash()
+    return Http.GetJson == nil
+end
+local function notepath()
+    return Script.GetBasePath() .. UNFINISHED_NOTE
+end
+-- Says once why the progress bar is off from now on, and lets the user turn it on again
+function tellaboutcrash()
+    local note = notepath()
+    if not cancrash() or not FileSystem.FileExists(note) or FileSystem.ReadFile(note) == NOTE_TOLD then
+        return
+    end
+    local answer = Script.ShowMessageBox(scriptTitle,
+        "Aurora stopped during your last download. On some consoles, this version of Aurora crashes when a script shows the progress of a download.\n\nYou can still download everything, but the progress bar will stay at 0%.",
+        "OK", "Try the bar again")
+    if answer.Button == BUTTON_TRY_AGAIN then
+        FileSystem.DeleteFile(note)
+    else
+        FileSystem.WriteFile(note, NOTE_TOLD)
+    end
 end
 function getcontent()
     Script.SetStatus("Downloading the content list...")
@@ -146,17 +171,15 @@ end
 local function download(url, path, name, size)
     Script.SetProgress(0)
     Script.SetStatus("Downloading " .. name .. " (" .. sizetext(size) .. ")")
-    local cancrash = Http.GetJson == nil
-    local note = Script.GetBasePath() .. UNFINISHED_NOTE
-    if cancrash and FileSystem.FileExists(note) then
+    local note = notepath()
+    if cancrash() and FileSystem.FileExists(note) then
         if size >= LARGE_FILE then
             Script.ShowNotification("This is a large file, please wait. The bar stays at 0%")
         end
         return Http.Get(url, path)
     end
-    if cancrash then
-        FileSystem.WriteFile(note, "Aurora stopped during a download, so the Skin Downloader no longer shows the progress.\r\n" ..
-            "Delete this file to let it try again.\r\n")
+    if cancrash() then
+        FileSystem.WriteFile(note, NOTE_NEW)
     end
     local shown = 0
     local stopping = false
@@ -176,7 +199,7 @@ local function download(url, path, name, size)
         end
         return HTTP_CONTINUE
     end, path)
-    if cancrash then
+    if cancrash() then
         FileSystem.DeleteFile(note)
     end
     return result
