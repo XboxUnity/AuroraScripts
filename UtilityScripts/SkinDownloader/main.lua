@@ -218,7 +218,7 @@ function HandleSelection(v, w, e)
         if K == nil then
             print("Error Downloading: H: " .. base_url .. "; Type: " .. F .. "; ID: " .. x)
             Script.ShowMessageBox("Error", "There was an error trying to download the " .. F, "OK")
-            return false
+            goto H
         end
         if K.Success == true then
             local G = Aurora.Md5HashFile(K.OutputPath)
@@ -266,7 +266,7 @@ function HandleSelection(v, w, e)
         end
     end
     ::H::
-    FileSystem.DeleteDirectory(Script.GetBasePath() .. "Downloads")
+    deletedownloads()
     Script.SetStatus("Loading menu...")
     DoShowMenu(e)
 end
@@ -281,10 +281,14 @@ function worksHere(path, message)
         " and you have Aurora " .. current .. ".\n\nAurora can't load it, so it can't be applied.", "OK")
     return false
 end
+function deletedownloads()
+    FileSystem.DeleteDirectory(Script.GetBasePath() .. "Downloads")
+end
 function askrestart(M)
     local f = Script.ShowMessageBox(scriptTitle, M .. ", you want to restart Aurora?", "Yes", "No")
     if f.Button == 1 then
         print("Restarting Aurora")
+        deletedownloads() -- The restart ends the script before HandleSelection can do it
         Aurora.Restart()
     end
 end
@@ -294,6 +298,13 @@ function settingapply(N, O, P)
         Q = Settings.SetSystem(N, O)
     else
         Q = Settings.SetUser(N, O)
+    end
+    -- Aurora also reports no success when the setting already has this value
+    local setting = Q and Q[N]
+    if not setting or (not setting.success and setting.value ~= O) then
+        print(O .. " could not be applied")
+        Script.ShowMessageBox(scriptTitle, O .. " could not be applied.\n\nThe file is on your console, so try to choose it in Aurora's settings.", "OK")
+        return false
     end
     print(O .. " apply succesful")
     askrestart("Done!\n" .. O .. " has been applied")
