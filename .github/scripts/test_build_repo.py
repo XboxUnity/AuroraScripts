@@ -119,7 +119,7 @@ class BuildRepoTests(unittest.TestCase):
         self.assertIn("One<br>Two", page)
         self.assertIn('href="Filters/Demo.lua"', page)
         self.assertIn('href="Demo.7z"', page)
-        self.assertIn("See all 2 scripts", page)
+        self.assertIn("All <span data-count>2</span>", page)
 
     def test_page_shows_the_icon_of_a_script(self):
         size = (64).to_bytes(4, "big")
