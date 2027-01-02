@@ -1,46 +1,34 @@
 local Gizmo = {};         -- public namespace
 local GP = {};            -- private namespace
 local Xui = {};
-local tipos = {};
-local filetipo="";
+
+-- Shown at the top of the screen. Backgrounds have no versions worth showing
+local function title( scriptData, tipo )
+  local text = scriptData.nombre;
+  if tipo ~= "backgrounds" and scriptData.version ~= "" then
+    text = text .. " v" .. scriptData.version;
+  end
+  return text .. " by " .. scriptData.autor;
+end
+
 function Gizmo.run( scriptData, tipo )
   local hGizmo = GizmoUI.CreateInstance();
   if hGizmo ~= nil then
     hGizmo:RegisterCallback( XuiMessage.Init, GP.fnOnInit ); 
     hGizmo:RegisterCallback( XuiMessage.Command, GP.fnOnCommand );    
-	filetipo=tipo;
-	
-    return hGizmo:InvokeUI(Script.GetBasePath(), tipo:sub(1,-2):gsub("^%l", string.upper) .. " " .. scriptData.nombre, "scene.xur", "skin.xur", scriptData );
+    return hGizmo:InvokeUI(Script.GetBasePath(), title( scriptData, tipo ), "scene.xur", "skin.xur", scriptData );
   end
 end
 
 function GP.fnOnInit( this, initData )
-  
-  -- Find our total controls 
-  Xui["Nombre"] = this:RegisterControl( XuiObject.Label, "Nombre" );
-  Xui["Autor"] = this:RegisterControl( XuiObject.Label, "Autor" );
   Xui["Captura"] = this:RegisterControl( XuiObject.Image, "Captura" );
-  
-  Xui["lblNombre"] = this:RegisterControl( XuiObject.Label, "lblNombre" );
-  Xui["lblAutor"] = this:RegisterControl( XuiObject.Label, "lblAutor" );
-  
-  -- Disable the A button
+
   this:SetCommandEnabled( GizmoCommand.A, true );
   this:SetCommandText( GizmoCommand.A, "Download" );
   
   this:SetCommandEnabled( GizmoCommand.X, true );
   this:SetCommandText( GizmoCommand.X, "More info" );
   
-  -- Apply info
-  if filetipo=="backgrounds" then
-	Xui.Nombre:SetText( initData.nombre );
-	Xui.Autor:SetText( "" );
-	Xui.lblAutor:SetText( "" );
-  else
-	Xui.Nombre:SetText( (initData.nombre) .. " v" .. (initData.version) );
-	Xui.Autor:SetText( (initData.autor) );
-	Xui.lblAutor:SetText( "Author:" );
-  end
   -- Apply screenshot
   Xui.Captura:SetImagePath( "screenshots\\" .. initData.id .. "_" .. initData.version .. ".jpg" );
 end
