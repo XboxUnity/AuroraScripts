@@ -19,6 +19,10 @@ local BYTES_PER_MB = 1024 * 1024
 local LARGE_FILE = 10 * BYTES_PER_MB
 local INSTALLED_MARK = "√ "
 local HTTP_CONTINUE = 0
+local HTTP_CANCEL = 1
+-- The first version of Aurora in which Http.GetEx doesn't crash and a download can be canceled
+local FIXED_MAJOR = 0
+local FIXED_MINOR = 8
 local UNFINISHED_NOTE = "unfinished_download.txt"
 local NOTE_NEW = "A download is running, or Aurora stopped during one."
 local NOTE_TOLD = "The progress bar is off, because Aurora stopped during a download. Delete this file to turn it on again."
@@ -49,8 +53,9 @@ function main()
     end
     print("-- " .. scriptTitle .. " Ended...")
 end
-local function cancrash()
-    return Http.GetJson == nil
+local function downloadsfixed()
+    local version = Aurora.GetDashVersion()
+    return version.Major > FIXED_MAJOR or (version.Major == FIXED_MAJOR and version.Minor >= FIXED_MINOR)
 end
 local function notepath()
     return Script.GetBasePath() .. UNFINISHED_NOTE
@@ -58,7 +63,7 @@ end
 -- Says once why the progress bar is off from now on, and lets the user turn it on again
 function tellaboutcrash()
     local note = notepath()
-    if not cancrash() or not FileSystem.FileExists(note) or FileSystem.ReadFile(note) == NOTE_TOLD then
+    if downloadsfixed() or not FileSystem.FileExists(note) or FileSystem.ReadFile(note) == NOTE_TOLD then
         return
     end
     local answer = Script.ShowMessageBox(scriptTitle,
@@ -167,24 +172,29 @@ local function sizetext(size)
 end
 -- Http.GetEx reports the progress, but in Aurora 0.7b.2 and older it crashes some consoles right after the download.
 -- So a note is left in the script's folder until it returns. When the note is still there the next time, this is one
--- of those consoles, and Http.Get is used from then on. Http.GetJson was added to Aurora after that was fixed.
+-- of those consoles, and Http.Get is used from then on. Aurora 0.8 doesn't have this problem.
 local function download(url, path, name, size)
     Script.SetProgress(0)
     Script.SetStatus("Downloading " .. name .. " (" .. sizetext(size) .. ")")
     local note = notepath()
-    if cancrash() and FileSystem.FileExists(note) then
+    local fixed = downloadsfixed()
+    if not fixed and FileSystem.FileExists(note) then
         if size >= LARGE_FILE then
             Script.ShowNotification("This is a large file, please wait. The bar stays at 0%")
         end
         return Http.Get(url, path)
     end
-    if cancrash() then
+    if not fixed then
         FileSystem.WriteFile(note, NOTE_NEW)
     end
     local shown = 0
     local stopping = false
     local result = Http.GetEx(url, function(total, received)
-        -- Aurora never ends a download that is canceled from here, so let it finish. The caller stops after it
+        if Script.IsCanceled() and fixed then
+            Script.SetStatus("Stopping...")
+            return HTTP_CANCEL
+        end
+        -- Before 0.8, Aurora never ends a download that is canceled from here, so let it finish. The caller stops after it
         if Script.IsCanceled() and not stopping then
             stopping = true
             Script.SetStatus("Stopping after this download...")
@@ -199,7 +209,7 @@ local function download(url, path, name, size)
         end
         return HTTP_CONTINUE
     end, path)
-    if cancrash() then
+    if not fixed then
         FileSystem.DeleteFile(note)
     end
     return result
