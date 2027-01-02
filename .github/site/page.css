@@ -72,8 +72,16 @@ header {
   align-items: center;
 }
 header h1 {
-  flex: 1;
   white-space: nowrap;
+}
+/* The Aurora Translations page has the same links in the same place. */
+.sites {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+.sites [aria-current] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--link);
 }
 nav {
   display: flex;
@@ -265,12 +273,6 @@ li + li {
 #make p {
   max-width: 75ch;
   margin: 12px 0;
-}
-footer {
-  margin-top: 48px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  color: var(--mute);
 }
 @media (max-width: 520px) {
   body {
